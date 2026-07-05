@@ -1,0 +1,14 @@
+
+## Como executar
+
+```bash
+# 1. Criar ambiente virtual (recomendado)
+python -m venv venv (comando 1°)
+venv\Scripts\activate(comando 2°)
+
+# 2. Instalar dependências
+pip install -r requirements.txt(comando 3°)
+
+# 3. Rodar a aplicação
+streamlit run app.py (comando 4°)
+```

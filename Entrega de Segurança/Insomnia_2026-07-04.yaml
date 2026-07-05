@@ -1,0 +1,355 @@
+type: collection.insomnia.rest/5.0
+name: Millena - Sistema Seguro (Testes de Segurança)
+meta:
+  id: wrk_5cbbb504724046d98fe47e90d1e1b46a
+  created: 1783180988051
+  modified: 1783180988051
+collection:
+  - name: 1. Escalonamento de Privilégio (Mass Assignment)
+    meta:
+      id: fld_14330e98d3b54a68867cbffc7559d412
+      created: 1783180988058
+      modified: 1783180988058
+      sortKey: -1783180988058
+      description: POST /usuarios não deveria aceitar 'role' vindo do cliente.
+    children:
+      - url: "{{ _.base_url }}/usuarios"
+        name: Tentar se autocadastrar como ADMIN
+        meta:
+          id: req_94db114bdf7d47b192bb64cfba91713f
+          created: 1783180988062
+          modified: 1783186295225
+          isPrivate: false
+          sortKey: -1783180988062
+        method: POST
+        body:
+          mimeType: application/json
+          text: |-
+            {
+              "nome": "Invasor",
+              "email": "invasor@teste.com",
+              "senha": "12345678",
+              "role": "ADMIN"
+            }
+        headers:
+          - name: Content-Type
+            value: application/json
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{ _.base_url }}/usuarios"
+        name: Cadastro normal (deve virar ALUNO)
+        meta:
+          id: req_a04224db4ef8435896797c318d83fb26
+          created: 1783180988073
+          modified: 1783187572982
+          isPrivate: false
+          sortKey: -1783180988073
+        method: POST
+        body:
+          mimeType: application/json
+          text: |-
+            {
+              "nome": "Aluno Teste",
+              "email": "aluno.teste@escola.com",
+              "senha": "12345678"
+            }
+        headers:
+          - name: Content-Type
+            value: application/json
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+  - name: 2. Exposição de Dados (Broken Access Control)
+    meta:
+      id: fld_6648a7215ab941529bc3ecf5c1f409d5
+      created: 1783180988079
+      modified: 1783180988079
+      sortKey: -1783180988079
+      description: GET /usuarios não deveria ser público nem retornar a senha.
+    children:
+      - url: "{{ _.base_url }}/usuarios"
+        name: "Listar usuários SEM autenticação (esperado: 401/403)"
+        meta:
+          id: req_0100d5be352a42938bd2ce5e1a4efa9f
+          created: 1783180988082
+          modified: 1783187622032
+          isPrivate: false
+          sortKey: -1783180988082
+        method: GET
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{ _.base_url }}/usuarios"
+        name: Listar usuários como ADMIN (senha não deve aparecer)
+        meta:
+          id: req_8f879c6165c64996bd5be147588eeacb
+          created: 1783180988085
+          modified: 1783187626757
+          isPrivate: false
+          sortKey: -1783180988085
+        method: GET
+        authentication:
+          type: basic
+          username: "{{ _.admin_email }}"
+          password: "{{ _.admin_senha }}"
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+  - name: 3. SQL Injection
+    meta:
+      id: fld_b9433781b4d94a588092776007e1d75e
+      created: 1783180988087
+      modified: 1783187651802
+      sortKey: -1783180988087
+      description: GET /usuarios/busca usa query parametrizada; o payload de
+        tautologia não deve mais retornar todos os registros.
+    children:
+      - url: "{{ _.base_url }}/usuarios/busca"
+        name: Busca normal por nome
+        meta:
+          id: req_504fd0cde2054f8ab616df231f731af1
+          created: 1783180988090
+          modified: 1783187707468
+          isPrivate: false
+          sortKey: -1783180988090
+        method: GET
+        parameters:
+          - name: nome
+            value: Aluno
+        authentication:
+          type: basic
+          username: "{{ _.admin_email }}"
+          password: "{{ _.admin_senha }}"
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{ _.base_url }}/usuarios/busca"
+        name: Payload de tautologia ' OR '1'='1
+        meta:
+          id: req_95197f0bb8514307a6a1621a69c64df9
+          created: 1783180988092
+          modified: 1783187694295
+          isPrivate: false
+          sortKey: -1783180988092
+        method: GET
+        parameters:
+          - name: nome
+            value: "' OR '1'='1"
+        authentication:
+          type: basic
+          username: "{{ _.admin_email }}"
+          password: "{{ _.admin_senha }}"
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{ _.base_url }}/usuarios/busca"
+        name: Payload destrutivo '; DROP TABLE usuario; --
+        meta:
+          id: req_205e557402be4b77a0d39e298f5e9b95
+          created: 1783180988096
+          modified: 1783180988096
+          isPrivate: false
+          sortKey: -1783180988096
+        method: GET
+        parameters:
+          - name: nome
+            value: "'; DROP TABLE usuario; --"
+        authentication:
+          type: basic
+          username: "{{ _.admin_email }}"
+          password: "{{ _.admin_senha }}"
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+  - name: 4. XSS Armazenado
+    meta:
+      id: fld_98a887e048a041b0b298a4d4a0e25177
+      created: 1783180988098
+      modified: 1783187741323
+      sortKey: -1783180988098
+      description: Cadastrar payload de script e depois abrir /usuarios/painel no
+        navegador para confirmar que não executa.
+    children:
+      - url: "{{ _.base_url }}/usuarios"
+        name: Cadastrar usuário com payload <script>
+        meta:
+          id: req_8e92772aaff84ee5a4692e1338e66eb7
+          created: 1783180988100
+          modified: 1783180988100
+          isPrivate: false
+          sortKey: -1783180988100
+        method: POST
+        body:
+          mimeType: application/json
+          text: |-
+            {
+              "nome": "<script>alert(document.cookie)</script>",
+              "email": "xss@teste.com",
+              "senha": "12345678"
+            }
+        headers:
+          - name: Content-Type
+            value: application/json
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{ _.base_url }}/usuarios/painel"
+        name: Abrir painel (ver como HTML no navegador, não aqui)
+        meta:
+          id: req_264b1ed2947c4c7eb693d3e73391a1d2
+          created: 1783180988102
+          modified: 1783180988102
+          isPrivate: false
+          sortKey: -1783180988102
+        method: GET
+        authentication:
+          type: basic
+          username: "{{ _.admin_email }}"
+          password: "{{ _.admin_senha }}"
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+  - name: 5. Infraestrutura (H2 Console, Clickjacking)
+    meta:
+      id: fld_f27521ea4c454893894231592cd545e9
+      created: 1783180988105
+      modified: 1783180988105
+      sortKey: -1783180988105
+      description: Verifica se o console H2 está bloqueado em produção.
+    children:
+      - url: "{{ _.base_url }}/h2-console"
+        name: "Acessar console H2 (esperado: bloqueado/404 sem perfil dev)"
+        meta:
+          id: req_21254fe5b13a44bdbc1534d07a06efd0
+          created: 1783180988107
+          modified: 1783180988107
+          isPrivate: false
+          sortKey: -1783180988107
+        method: GET
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+  - name: 6. Áreas por Papel (Autorização)
+    meta:
+      id: fld_82b7523af91f44afaa8fd24251df9a3a
+      created: 1783180988111
+      modified: 1783180988111
+      sortKey: -1783180988111
+      description: Confere se cada papel só acessa sua própria área.
+    children:
+      - url: "{{ _.base_url }}/admin"
+        name: GET /admin (com admin)
+        meta:
+          id: req_9ed9ecddb45243b09394ad74da8765a7
+          created: 1783180988113
+          modified: 1783180988113
+          isPrivate: false
+          sortKey: -1783180988113
+        method: GET
+        authentication:
+          type: basic
+          username: "{{ _.admin_email }}"
+          password: "{{ _.admin_senha }}"
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{ _.base_url }}/admin"
+        name: GET /admin (sem login, esperado 401/403)
+        meta:
+          id: req_7ef5d98655fa4e20a0cf0f337926d35f
+          created: 1783180988115
+          modified: 1783180988115
+          isPrivate: false
+          sortKey: -1783180988115
+        method: GET
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+cookieJar:
+  name: Default Jar
+  meta:
+    id: jar_517a0c503d12b3e28dfd7b799eded7c25da77386
+    created: 1783180988122
+    modified: 1783187622379
+  cookies:
+    - key: JSESSIONID
+      value: 7E469001796E32AF3FA6B2A8A4FCF168
+      domain: localhost
+      path: /
+      httpOnly: true
+      hostOnly: true
+      creation: 2026-07-04T17:30:28.310Z
+      lastAccessed: 2026-07-04T17:53:42.378Z
+      id: 01a89733-c96b-456e-bbdd-9e2402b4f61a
+environments:
+  name: Base Environment
+  meta:
+    id: env_f204a94b8f1847049edf0163fce51ddf
+    created: 1783180988055
+    modified: 1783186272445
+    isPrivate: false
+  data:
+    base_url: http://localhost:8080
+    admin_email: admin@sistema-seguro.local
+    admin_senha: senha123
